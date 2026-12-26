@@ -7,6 +7,12 @@
 #include "ps2/ee_live.hpp"
 #include "ps2/vu_live.hpp"
 
+#ifdef __ANDROID__
+// SDLActivity enters native code through SDL_main rather than the desktop main symbol.
+#include <SDL.h>
+#include <SDL_main.h>
+#endif
+
 #include "big_stack_thread.hpp"
 #ifdef PS2_WINDOW
 #include "window.hpp"
@@ -653,6 +659,12 @@ static int run_threads_headless(const std::function<int()> &emulate) {
 }
 
 int main(int argc, char **argv) {
+#ifdef __ANDROID__
+    // Android relies on ahead-of-time generated code; it has no desktop C++ compiler to run at game time.
+    if (!std::getenv("PS2_EE_LIVE")) setenv("PS2_EE_LIVE", "0", 1);
+    if (!std::getenv("PS2_VU_LIVE")) setenv("PS2_VU_LIVE", "0", 1);
+    if (!std::getenv("PS2_GPU_LOW_POWER")) setenv("PS2_GPU_LOW_POWER", "1", 1);
+#endif
     // first: what can go wrong from here on is reported (crash::install), and this thread keeps stack for the report
 #ifdef _WIN32
     ps2::host::reserve_crash_stack();
