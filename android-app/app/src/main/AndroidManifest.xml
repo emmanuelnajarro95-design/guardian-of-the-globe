@@ -11,14 +11,19 @@
         android:label="Ben 10: Protector of Earth"
         android:hasCode="true"
         android:hardwareAccelerated="true"
-        android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
-            android:name="org.libsdl.app.SDLActivity"
+            android:name="org.libsdl.app.PS2GameActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|uiMode|screenLayout|navigation"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleInstance"
             android:screenOrientation="landscape"
-            android:alwaysRetainTaskState="true">
+            android:alwaysRetainTaskState="true" />
+        <activity
+            android:name="org.libsdl.app.LauncherActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:exported="true"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
