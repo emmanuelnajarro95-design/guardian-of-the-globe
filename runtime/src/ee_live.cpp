@@ -1,8 +1,10 @@
 #include "ps2/ee_live.hpp"
 
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
 
-// The browser build has no compiler to call: code the build does not know still stops the game there.
+// Browser and Android builds have no runtime C++ compiler. Android relies on
+// the game-specific AOT profile generated before the APK is built; code the
+// profile does not cover remains a visible coverage failure.
 namespace ps2::ee::live {
 void start(const std::string &, const std::string &, const std::string &) {}
 void start(std::span<const std::uint8_t>, const std::string &, const std::string &) {}
