@@ -1,4 +1,4 @@
-name: Android ARM64 debug APK smoke test
+name: Android ARM64 PS2 runtime APK integration test (no game profile)
 
 on:
   workflow_dispatch:
@@ -29,6 +29,19 @@ jobs:
         run: |
           set -euxo pipefail
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
+
+      - name: Fetch Android ARM64 wgpu-native
+        shell: bash
+        run: |
+          set -euxo pipefail
+          asset_url="https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-android-aarch64-release.zip"
+          expected_sha256="721741f1b05a20c1738166bedf7a5efb2ba4b382da689526d3fc33de22bdd573"
+          mkdir -p third_party/wgpu-native-android
+          curl --fail --location --retry 3 "$asset_url" -o /tmp/wgpu-android-aarch64-release.zip
+          echo "$expected_sha256  /tmp/wgpu-android-aarch64-release.zip" | sha256sum --check -
+          unzip -q /tmp/wgpu-android-aarch64-release.zip -d third_party/wgpu-native-android
+          test -f third_party/wgpu-native-android/lib/libwgpu_native.a
+          test -f third_party/wgpu-native-android/include/webgpu/webgpu.h
 
       - name: Fetch SDL2 Android source
         shell: bash
@@ -63,13 +76,14 @@ jobs:
           apk="android-app/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$apk"
           mkdir -p build-apk
-          cp "$apk" build-apk/Ben10-Protector-of-Earth-Android-shell-arm64-debug.apk
+          cp "$apk" build-apk/Ben10-Protector-of-Earth-Android-runtime-integration-arm64-debug.apk
+          unzip -l "$apk" | grep "lib/arm64-v8a/libmain.so"
           sha256sum build-apk/*.apk
 
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ben10-protector-earth-android-shell-debug
+          name: ben10-protector-earth-android-runtime-integration-debug
           path: build-apk/*.apk
           if-no-files-found: error
           retention-days: 14
