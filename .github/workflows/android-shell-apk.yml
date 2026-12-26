@@ -1,0 +1,73 @@
+name: Android ARM64 debug APK smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-port
+    paths:
+      - "android-app/**"
+      - ".github/workflows/android-shell-apk.yml"
+
+jobs:
+  android-shell-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          packages: ''
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
+
+      - name: Fetch SDL2 Android source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          url="https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz"
+          expected_sha256="5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165"
+          curl --fail --location --retry 3 --retry-delay 2 "$url" -o /tmp/SDL2-2.32.10.tar.gz
+          echo "$expected_sha256  /tmp/SDL2-2.32.10.tar.gz" | sha256sum --check -
+          mkdir -p third_party/SDL
+          tar -xzf /tmp/SDL2-2.32.10.tar.gz --strip-components=1 -C third_party/SDL
+          test -f third_party/SDL/android-project/app/src/main/java/org/libsdl/app/SDLActivity.java
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build Android debug APK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          gradle --no-daemon --project-dir android-app assembleDebug
+          apk="android-app/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          mkdir -p build-apk
+          cp "$apk" build-apk/Ben10-Protector-of-Earth-Android-shell-arm64-debug.apk
+          sha256sum build-apk/*.apk
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ben10-protector-earth-android-shell-debug
+          path: build-apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
