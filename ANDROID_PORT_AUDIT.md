@@ -53,3 +53,10 @@ This audit began as a source-level review. The Android ARM64 runtime-only CI bui
 2. Build the game-specific generated code from the user's own disc image in a controlled build process. Keep the image, extracted game files, and generated copyrighted game code out of the public repository and release artifacts.
 3. Add the Android app entry point, lifecycle and storage integration, connect the runtime and renderer, then map touch controls to the game's controller input.
 4. Add a CI job that produces a debug APK, then verify installation and boot on a real ARM64 Android device before calling the port playable.
+
+
+## Android native-window handoff
+
+- The Android Vulkan surface build passed in Actions run [#52018116074](https://github.com/emmanuelnajarro95-design/guardian-of-the-globe/actions/runs/52018116074): NDK configuration, pinned wgpu download/hash check, GPU-enabled runtime compile and GPU test executable link all succeeded.
+- SDL 2.32.10's Android window backend explicitly avoids creating an EGL surface for windows marked `SDL_WINDOW_VULKAN`, preserving the `ANativeWindow` for Vulkan. Its SysWM structure exposes `SDL_SYSWM_ANDROID` and `info.android.window`.
+- The Android host handoff now maps SDL's Android native window into the shared `WindowTarget` / `SurfaceTarget` enum path. The renderer build does not yet prove that a real Android activity creates, retains, resizes and presents to that surface; this requires Android SDL app integration and device testing.
