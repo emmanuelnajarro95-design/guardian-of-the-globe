@@ -16,6 +16,7 @@ def generatedArg = hasGameProfile ? generatedDir.absolutePath : ""
 android {
     namespace "org.libsdl.app"
     compileSdk 35
+    ndkVersion "29.0.14206865"
 
     defaultConfig {
         applicationId "com.guardianoftheglobe.ben10android"
