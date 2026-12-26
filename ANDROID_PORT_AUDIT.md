@@ -60,3 +60,8 @@ This audit began as a source-level review. The Android ARM64 runtime-only CI bui
 - The Android Vulkan surface build passed in Actions run [#52018116074](https://github.com/emmanuelnajarro95-design/guardian-of-the-globe/actions/runs/52018116074): NDK configuration, pinned wgpu download/hash check, GPU-enabled runtime compile and GPU test executable link all succeeded.
 - SDL 2.32.10's Android window backend explicitly avoids creating an EGL surface for windows marked `SDL_WINDOW_VULKAN`, preserving the `ANativeWindow` for Vulkan. Its SysWM structure exposes `SDL_SYSWM_ANDROID` and `info.android.window`.
 - The Android host handoff now maps SDL's Android native window into the shared `WindowTarget` / `SurfaceTarget` enum path. The renderer build does not yet prove that a real Android activity creates, retains, resizes and presents to that surface; this requires Android SDL app integration and device testing.
+
+
+## Android APK shell milestone (not playable yet)
+
+The next Actions job builds an installable ARM64 SDL Android shell APK. This shell is a device smoke-test screen only: it does not include Ben 10 game data, generated game-specific recompilation code, the runtime launcher, or functional gameplay. It must not be described as a playable game APK. The existing runtime/Vulkan/SDL host compile checks remain separate from the Gradle APK target.
