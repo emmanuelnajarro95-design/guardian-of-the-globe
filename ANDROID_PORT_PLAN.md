@@ -48,3 +48,13 @@ No Android APK has been built, and Android support is not implemented yet. Creat
 ## First engineering gate
 
 Before writing Android-specific code, complete Phase 1. The main risk is not the APK wrapper: it is whether the existing runtime, dynamic recompilation, graphics, and platform APIs can be built and run correctly under Android.
+
+## Android-native PS2 runner wiring
+
+The Android app now delegates to the top-level PS2 CMake project. With a populated `generated/<game>` directory, CMake builds an ARM64 SDL entry library named `libmain.so` that links `ps2runtime`, `ps2game`, the existing PS2 host/window implementation, and the game-specific generated EE/VU translation units. SDL2 is statically linked into this library.
+
+The Android launcher imports the user's own `.iso` through the Android document picker, copies it into app-private storage, and passes its path plus the per-game save directory to the native PS2 runner. The image itself is not packaged into the APK.
+
+Use `bash scripts/build_android.sh <name> <owned-game.iso>` on a machine with the Android SDK/NDK and Gradle 8.7. It runs the repository's exploration/AOT generation and then Gradle's `arm64-v8a` build. The Android runner disables runtime EE/VU compilation because Android does not ship a desktop C++ compiler; unknown EE code therefore remains a visible coverage failure.
+
+The no-profile CI APK is an integration test only. It compiles and links the Android PS2 runtime and Android host bridge but does not contain the Ben 10 game profile. No playable APK or Redmi A5 performance result is claimed until a populated game-specific build boots and is tested on-device.
