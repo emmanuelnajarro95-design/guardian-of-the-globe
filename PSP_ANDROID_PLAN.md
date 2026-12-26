@@ -1,61 +1,77 @@
-# PSP support plan for Android
+# PSP Android port — Ben 10: Protector of Earth
 
-Status: planned. The current Android APK is still an SDL smoke-test shell; it does not run PS2 or PSP games.
+Status: research decision + framework build gate. No PSP gameplay or Android device compatibility is claimed yet.
 
-## Goal
+## Target
 
-Add PSP game support to the same Android app, alongside the separate PS2 path. The user selects a PSP game image they already own and launches it from the app. Target ABI is `arm64-v8a`.
+This branch is for a **game-specific Android port of the PSP edition of Ben 10: Protector of Earth**. It is not a promise to ship a general-purpose PSP emulator. The PS2 edition remains a separate, game-specific native-recompilation target.
 
-## Correct engine boundary
+The PSP executable and game data must come from the user's own lawful copy. Keep disc images, decrypted modules, extracted assets, generated game code, saves, memory dumps and traces out of this public repository and out of CI artifacts.
 
-- Keep the existing PS2 native-recompilation runtime and its generated game code dedicated to PS2.
-- Use upstream **PPSSPP** as the PSP emulation engine. PSP images cannot be passed to the PS2 recompilation pipeline.
-- Prefer integrating PPSSPP's Android frontend/activity and native engine as a separately maintained PSP module inside the final app. Do not fork or rewrite the PSP CPU/GPU emulation.
-- Keep the PS2 and PSP rendering/input lifecycles isolated; they may share app-level navigation and file selection, but not emulator internals.
+## Chosen technical direction: static recompilation profile
 
-PPSSPP is a C++ PSP emulator with ARM64 dynamic recompilation and an Android build documented upstream. It is GPL-2.0-or-later. The current project is MIT-licensed, so bundling PPSSPP requires a deliberate GPL-compliant distribution plan: preserve its license and third-party notices, publish the corresponding source and our modifications as required, and do not imply that the existing MIT license overrides PPSSPP's license.
+Start from **PSPRecomp-MSAE** at the immutable upstream commit:
 
-## Intended app behavior
+- Repository: https://github.com/coole42-pixel/PSPRecomp-MSAE
+- Pinned commit: `9c6e467184bd25cb9c5201252905fe951ad41ab1`
+- Framework license: MIT (profile dependencies retain their own notices).
 
-1. Home screen offers separate **PS2** and **PSP** entries.
-2. The PSP entry opens an Android Storage Access Framework picker so the user can select their own game file without broad storage permissions.
-3. Initial PSP validation target: `.iso` and `.cso`. Add other PPSSPP-supported formats only after testing their file-picker and launch paths.
-4. Launch the selected game through PPSSPP's Android frontend, with touch controls, physical controller support, and PPSSPP save data kept separate from PS2 saves.
-5. Keep PSP settings independent: renderer (Vulkan/OpenGL ES where supported), internal resolution, frameskip, audio, and control layout. Use conservative defaults and validate on real ARM64 phones before promising performance.
+This framework analyzes PSP Allegrex/MIPS executables and emits C++ translation units for ahead-of-time compilation. It has a reusable core and a per-game profile boundary. The upstream tree currently documents profiles for GTA: Vice City Stories and MotorStorm: Arctic Edge, but **does not contain a Ben 10 profile**. We must create and validate one; the framework is not a ready-made Ben 10 port.
 
-## Implementation gates
+Why this is the first candidate:
+- It follows the native AOT direction requested for this project.
+- It separates shared CPU/ELF/runtime code from title-specific HLE, renderer, media and input work.
+- Its reusable core is MIT-licensed, avoiding an automatic GPL change to this project's current MIT base. Any chosen profile dependency still needs a separate license review.
 
-### Gate 1 — upstream build proof
+Alternatives considered:
+- `Tzeentchnet/psp-recomp` has more mature title-specific work for Killzone: Liberation and Metal Gear Acid, including audio and renderer components, but the documented host paths are Windows D3D12 and Apple Silicon SDL3/Vulkan. It has no documented Android target and is GPL-2.0-or-later because it incorporates PPSSPP-derived code. Keep it as a fallback research candidate, not a drop-in Android solution.
+- `sp00nznet/psprecomp` is an early C implementation with a useful Allegrex/HLE base, but its own status notes say the PSP game can be recompiled and run without complete rendered gameplay/audio. It is not the first candidate for this 3D title.
+- PPSSPP remains a correctness reference during development, not the product architecture selected for this single-game PSP port. A comparison oracle does not mean the released app has to ship an emulator.
 
-- Pinned upstream PPSSPP revision for the first prototype: `29f0a23d470b160606fe0c25f0f663baa3b8d226` (upstream `master` at the time this plan was added).
-- The manual workflow `.github/workflows/ppsspp-arm64-prototype.yml` fetches that exact commit and its submodules, restricts the build to `arm64-v8a`, and attempts to produce a separate PPSSPP Android prototype APK.
-- Upstream configuration at that revision uses AGP 9.5.3, Gradle 9.9.3, compileSdk 37, and NDK 29.0.14206865. The prototype workflow uses those values; it must not replace this project's existing Gradle configuration.
-- Upload a separate PSP prototype APK as a build/test artifact only. It must not be described as the combined product.
-- This workflow has been added but has not yet been run or verified.
+## What the Android proof does — and does not — establish
 
-### Gate 2 — integrate into this app
+Workflow: `.github/workflows/psp-aot-core-android.yml`
 
-- Decide and implement the Android Gradle/manifest/module merge without replacing the existing PS2 shell or breaking its build.
-- Package PPSSPP's required native libraries, assets, activity/frontend, GPL license, and corresponding source/third-party notices.
-- Add a real home screen and a PSP file-picker/launch path.
-- Keep game images, firmware dumps, save files, and generated game data out of the public repository and CI artifacts.
+The workflow pins the framework commit, runs its generic host tests, then cross-compiles its reusable static core for Android `arm64-v8a` with the NDK.
 
-### Gate 3 — validation
+A passing result proves only that this reusable code can be built for that Android ABI. It does **not** prove:
+- that Ben 10's executable is fully analyzed or recompiled;
+- that the PSP kernel imports, threads, callbacks, modules, VFPU or media paths are supported for this title;
+- that the PSP Graphics Engine renderer works on Android;
+- that audio, controls, saves, suspend/resume or a playable APK work;
+- that the result is faster than PPSSPP or runs acceptably on a low-end phone.
 
-- Confirm the PSP core starts a legally obtained test image on an ARM64 Android device.
-- Test touch controls, gamepad input, pause/resume, rotation, audio, save/load, and app lifecycle.
-- Test Vulkan and OpenGL ES fallback behavior and tune settings for lower-powered devices.
-- Only then describe PSP support as working.
+## Ben 10 profile work still required
 
-## Current blockers / facts
+1. Identify and fingerprint the exact PSP release supplied by the user: region/disc ID, image hash, executable hashes and module inventory. Do not mix US/EU revisions or assume one executable layout fits every release.
+2. Analyze the local executable and required PRX modules; map the boot contract, relocations, imports/exports, callbacks, indirect code targets and overlays.
+3. Generate AOT C++ and build a coverage report for Allegrex, FPU and VFPU instructions. Any unsupported operation must fail visibly or use a deliberate, tested fallback; never silently replace it with a no-op.
+4. Implement the title's observed PSP kernel/HLE needs, filesystem, module loading, timers, threads, controller and savedata behavior.
+5. Implement and validate the PSP Graphics Engine (GE) path and texture/framebuffer semantics. Use an Android-capable renderer such as Vulkan only after a deterministic software/reference path is available. This is likely a major engineering task.
+6. Implement PSP audio and any movie/media playback paths needed by the title.
+7. Add an Android app host with the game's touch layout, controller support, file selection, pause/resume, audio focus, saves and lifecycle.
+8. Compare fixed CPU traces, inputs, audio behavior and frame captures against PPSSPP during development. PPSSPP is an oracle for correctness, not a shipped runtime requirement.
+9. Test sustained gameplay on a real low-end phone, beginning with the Redmi A5 reference class. Measure frame-time percentiles, frame pacing, CPU/GPU load, memory peak, audio underruns, input latency, loading time and thermals.
 
-- The current APK is only an SDL smoke-test screen and has no game engine connected.
-- The current app build uses AGP 8.6.1, Gradle 8.7, compileSdk 35 and SDL 2.32.10.
-- The upstream PPSSPP Android project has its own Gradle/CMake configuration, Android frontend, assets, and native build. Its toolchain is newer than this shell. These configurations must be reconciled deliberately; do not copy its root Gradle files over this project blindly.
-- The first implementation should prove an upstream PPSSPP Android build before changing the app's existing build system.
+## Low-end performance policy
 
-## Legal/content boundaries
+- Default PSP rendering target: the original 480×272 guest resolution (1x), without post-processing or expensive filters.
+- Avoid runtime recompilation in gameplay where static coverage is proven; generated code should be built ahead of time.
+- Use measured hot paths and bounded memory/cache budgets. Do not add speculative per-frame work or allocate repeatedly in render/audio loops.
+- Keep CPU, GE/GPU, audio and file I/O measurements separate so a GPU bottleneck is not "fixed" by compiler flags.
+- A 60 FPS target is not promised. First establish that the title behaves correctly; then tune to a stable frame-time target supported by the device.
+- Do not call the port "optimized" until sustained tests on the actual target phone pass.
 
-- The app must not include commercial PSP game images or game-specific copyrighted assets.
-- Users provide their own legally obtained game images. The app only provides the emulator and a file picker.
-- Keep PPSSPP's license, copyright notices, source availability, and all third-party licenses with any distributed build.
+## Immediate next gates
+
+1. Pass the pinned PSPRecomp generic host tests.
+2. Pass the Android ARM64 static-core cross-build.
+3. Establish a local-only Ben 10 executable identity and first analysis report.
+4. Create the initial `ben10_poe_psp` profile and prove one bounded native code route before touching the renderer.
+5. Only after that, integrate the PSP game host into the Android application.
+
+References:
+- PSPRecomp-MSAE and its profile model: https://github.com/coole42-pixel/PSPRecomp-MSAE
+- PSP hardware Allegrex overview: https://www.ppsspp.org/docs/psp-hardware/cpu/allegrex-overview/
+- Tzeentchnet PSP static-recompiler runtime: https://github.com/Tzeentchnet/psp-recomp
+- Redmi A5 reference specifications: https://www.mi.com/latin-es/product/redmi-a5/specs/

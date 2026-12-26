@@ -1,0 +1,84 @@
+name: PSP AOT framework Android ARM64 proof
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-port
+    paths:
+      - "PSP_ANDROID_PLAN.md"
+      - ".github/workflows/psp-aot-core-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  psp-aot-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Fetch pinned PSPRecomp framework
+        shell: bash
+        run: |
+          set -euxo pipefail
+          repo="https://github.com/coole42-pixel/PSPRecomp-MSAE.git"
+          commit="9c6e467184bd25cb9c5201252905fe951ad41ab1"
+          git clone --filter=blob:none "$repo" third_party/PSPRecomp-MSAE
+          git -C third_party/PSPRecomp-MSAE checkout --detach "$commit"
+          test "$(git -C third_party/PSPRecomp-MSAE rev-parse HEAD)" = "$commit"
+
+      - name: Build and run generic host tests
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cmake -S third_party/PSPRecomp-MSAE -B build-psp-host \
+            -DPSPRECOMP_PROFILE= \
+            -DPSPRECOMP_BUILD_TESTS=ON \
+            -DPSPRECOMP_BUILD_PROFILE_TESTS=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-psp-host --parallel 2
+          ctest --test-dir build-psp-host --output-on-failure
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          packages: ''
+
+      - name: Install Android NDK and CMake
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sdkmanager "platforms;android-28" "ndk;29.0.14206865" "cmake;3.22.1"
+
+      - name: Cross-compile reusable core for Android ARM64
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cmake -S third_party/PSPRecomp-MSAE -B build-psp-android-arm64 \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/29.0.14206865/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-28 \
+            -DANDROID_STL=c++_shared \
+            -DPSPRECOMP_PROFILE= \
+            -DPSPRECOMP_BUILD_TESTS=OFF \
+            -DPSPRECOMP_BUILD_PROFILE_TESTS=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-psp-android-arm64 --target psprecomp_core --parallel 2
+          mkdir -p build-psp-aot-artifact
+          find build-psp-android-arm64 -type f -name "libpsprecomp_core.a" -exec cp {} build-psp-aot-artifact/ \;
+          test -s build-psp-aot-artifact/libpsprecomp_core.a
+          sha256sum build-psp-aot-artifact/libpsprecomp_core.a
+          file build-psp-aot-artifact/libpsprecomp_core.a
+
+      - name: Upload Android ARM64 core artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: psprecomp-core-android-arm64-experimental
+          path: build-psp-aot-artifact/libpsprecomp_core.a
+          if-no-files-found: error
+          retention-days: 7
