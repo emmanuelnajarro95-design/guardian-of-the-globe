@@ -2,7 +2,7 @@
 
 Branch: `android-port`
 
-This is a source-level audit only. No Android NDK configure/build or device test has been run.
+This audit began as a source-level review. The Android ARM64 runtime-only CI build has since passed (details below); no full game build, APK build, or Android device test has passed.
 
 ## Confirmed blockers and risks
 
@@ -35,3 +35,21 @@ This is a source-level audit only. No Android NDK configure/build or device test
 - Do not remove live compilation without proving the game's runtime code paths still work.
 - Do not commit disc images, generated game code, copyrighted assets, or other user game files.
 - Do not claim an APK exists until a real Android build succeeds.
+
+
+## Verified after the first Android CI build
+
+- GitHub Actions run [#52017592066](https://github.com/emmanuelnajarro95-design/guardian-of-the-globe/actions/runs/52017592066), commit `6e0aa05d310d87403db99d018f95ac6cf4c10c86`, completed successfully on `android-port`.
+- The workflow configured the Android NDK for `arm64-v8a` at Android API 28 and built only the `ps2runtime` CMake target. This proves that the base runtime sources compile for that ABI. It does **not** prove that generated game code, the desktop host, graphics, audio presentation, or an APK builds.
+- The CI workflow did not fetch or build `wgpu-native`. Top-level CMake enables `PS2_GPU` only when the Emscripten path is used or a `third_party/wgpu-native/lib/libwgpu_native.a` file exists. The passing CI result therefore does not validate the GPU path.
+- `scripts/fetch_wgpu.sh` currently lists release packages for Linux, macOS, and Windows, but no Android package.
+- `runtime/src/gs/gpu/gpu.hpp` defines surface kinds for X11, Wayland, Canvas, Win32, and Metal. It has no Android native-window kind. `gpu.cpp::attach_surface` likewise has no Android `ANativeWindow` surface branch.
+- The repository's `web/shell.html` already contains touch-control UI, but it belongs to the Emscripten/WebAssembly frontend. It is not an Android application and does not remove the need for a native Android host or a deliberate WebView-based alternative.
+- The `app/` folder contains the existing desktop C# / PowerShell launcher, not an Android app.
+
+## Updated next engineering gates
+
+1. Select and prove the Android rendering route: build a compatible Android `wgpu-native` dependency and add an Android native-window surface, or implement and benchmark a real alternative. Do not silently fall back to a blank or excessively slow frame path.
+2. Build the game-specific generated code from the user's own disc image in a controlled build process. Keep the image, extracted game files, and generated copyrighted game code out of the public repository and release artifacts.
+3. Add the Android app entry point, lifecycle and storage integration, connect the runtime and renderer, then map touch controls to the game's controller input.
+4. Add a CI job that produces a debug APK, then verify installation and boot on a real ARM64 Android device before calling the port playable.
