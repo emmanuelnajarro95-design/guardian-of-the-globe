@@ -58,7 +58,7 @@ jobs:
       - name: Report output
         run: |
           echo "Android ARM64 runtime library build completed."
-          find build-android-arm64 -type f \\( -name "libps2runtime.a" -o -name "libps2runtime.so" \\) -print
+          find build-android-arm64 -type f \( -name "libps2runtime.a" -o -name "libps2runtime.so" \) -print
 
       - name: Upload build diagnostics
         if: always()
