@@ -1,0 +1,77 @@
+name: PSP ARM64 PPSSPP prototype
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ppsspp-android-arm64:
+    name: Build upstream PPSSPP Android prototype (ARM64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Checkout this project
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          packages: ''
+
+      - name: Install Android SDK and NDK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sdkmanager "platforms;android-37" "ndk;29.0.14206865" "cmake;3.22.1"
+
+      - name: Fetch pinned PPSSPP source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          repo="third_party/ppsspp"
+          commit="29f0a23d470b160606fe0c25f0f663baa3b8d226"
+          git clone --filter=blob:none --no-checkout https://github.com/hrydgard/ppsspp.git "$repo"
+          git -C "$repo" checkout --detach "$commit"
+          git -C "$repo" submodule update --init --recursive
+          test "$(git -C "$repo" rev-parse HEAD)" = "$commit"
+          # This prototype is for the ARM64 Android target only.
+          sed -i 's/listOf("armeabi-v7a", "arm64-v8a", "x86_64")/listOf("arm64-v8a")/g' "$repo/android/build.gradle.kts"
+          grep -q 'listOf("arm64-v8a")' "$repo/android/build.gradle.kts"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.3"
+
+      - name: Build PPSSPP Android prototype
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd third_party/ppsspp
+          ./gradlew --no-daemon --max-workers=2 :android:assembleNormalDebug
+          apk="$(find android/build/outputs/apk -type f -name '*.apk' -print -quit)"
+          test -n "$apk"
+          test -s "$apk"
+          mkdir -p ../../build-psp
+          cp "$apk" ../../build-psp/PPSSPP-Android-ARM64-prototype-debug.apk
+          cd ../..
+          sha256sum build-psp/*.apk
+          unzip -l build-psp/PPSSPP-Android-ARM64-prototype-debug.apk | grep 'lib/arm64-v8a/'
+
+      - name: Upload PSP prototype APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ppsspp-android-arm64-prototype
+          path: build-psp/PPSSPP-Android-ARM64-prototype-debug.apk
+          if-no-files-found: error
+          retention-days: 14
