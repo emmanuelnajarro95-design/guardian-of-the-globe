@@ -1,6 +1,6 @@
 # PSP Android port — Ben 10: Protector of Earth
 
-Status: research decision + framework build gate. No PSP gameplay or Android device compatibility is claimed yet.
+Status: research decision + reusable Android ARM64 core proof passed. No Ben 10 PSP gameplay or Android device compatibility is claimed yet.
 
 ## Target
 
@@ -41,6 +41,20 @@ A passing result proves only that this reusable code can be built for that Andro
 - that audio, controls, saves, suspend/resume or a playable APK work;
 - that the result is faster than PPSSPP or runs acceptably on a low-end phone.
 
+
+## Verified framework build — 2026-12-26
+
+GitHub Actions run [#52023769021](https://github.com/emmanuelnajarro95-design/guardian-of-the-globe/actions/runs/52023769021) completed successfully on branch `android-port` at commit `28b0feebcde981b3f121bd7489d393d159abf66e`.
+
+Verified steps:
+- Fetched the exact pinned PSPRecomp-MSAE commit `9c6e467184bd25cb9c5201252905fe951ad41ab1`.
+- Built the generic host tools and ran the framework tests successfully.
+- Cross-compiled the `psprecomp_core` static library with Android NDK 29.0.14206865 for `arm64-v8a` / Android API 28.
+- Uploaded artifact `psprecomp-core-android-arm64-experimental` (Actions artifact ID `17941710879`; the artifact is temporary and is not part of the source tree).
+- Downloaded and inspected the resulting archive: 12,157,512 bytes uncompressed, 11 object files; sampled objects are ELF64 AArch64. Archive SHA-256: `e1a5c828b729101889ba68871f0bc29d683fa8132b8d67ff31d26be26903ca6c`.
+
+This closes only the reusable-core ABI/build gate. It is not a Ben 10 profile, Android shared library, APK, renderer, or playable game. No game image or game-derived files were used in this CI run.
+
 ## Ben 10 profile work still required
 
 1. Identify and fingerprint the exact PSP release supplied by the user: region/disc ID, image hash, executable hashes and module inventory. Do not mix US/EU revisions or assume one executable layout fits every release.
@@ -64,11 +78,12 @@ A passing result proves only that this reusable code can be built for that Andro
 
 ## Immediate next gates
 
-1. Pass the pinned PSPRecomp generic host tests.
-2. Pass the Android ARM64 static-core cross-build.
-3. Establish a local-only Ben 10 executable identity and first analysis report.
-4. Create the initial `ben10_poe_psp` profile and prove one bounded native code route before touching the renderer.
-5. Only after that, integrate the PSP game host into the Android application.
+1. Establish the exact local-only Ben 10 PSP executable identity and module inventory from the user's own copy.
+2. Create the initial `ben10_poe_psp` profile and generate a coverage report for one deterministic executable module.
+3. Prove a bounded native code route with CPU/VFPU tests and PPSSPP differential traces before touching the renderer.
+4. Implement the minimum title-specific HLE, module-loading and savedata services required by that route.
+5. Bring up the GE renderer and audio/media paths with fixed reference frames and audio checks.
+6. Package an Android ARM64 prototype only after the native host links; then validate it on the actual low-end phone.
 
 References:
 - PSPRecomp-MSAE and its profile model: https://github.com/coole42-pixel/PSPRecomp-MSAE
