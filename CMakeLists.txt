@@ -608,6 +608,21 @@ if(PS2_GENERATED)
     endif()
 
     add_executable(ps2run host/main.cpp host/crash.cpp)  # crash.cpp: the lines a crash writes to the log
+
+    # Android packages the same game-specific runner and generated EE/VU code in libmain.so.
+    if(ANDROID AND TARGET SDL2::SDL2)
+        add_library(main SHARED
+            host/main.cpp
+            host/crash.cpp
+            host/window.cpp
+            host/keymap.cpp
+            host/quickmenu.cpp
+            host/stretch.cpp)
+        target_include_directories(main PRIVATE "${CMAKE_SOURCE_DIR}/host" "${CMAKE_SOURCE_DIR}/runtime/src")
+        target_compile_definitions(main PRIVATE PS2_WINDOW)
+        target_link_libraries(main PRIVATE ps2game ps2runtime SDL2::SDL2 android log)
+        set_target_properties(main PROPERTIES OUTPUT_NAME "main")
+    endif()
     target_link_libraries(ps2run PRIVATE ps2game ps2runtime)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
         target_sources(ps2run PRIVATE host/profile.cpp)
