@@ -16,6 +16,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(PS2_GENERATED "" CACHE PATH "Folder with the C++ generated for a game")
 set(PS2_RUNTIME_LIB "" CACHE FILEPATH "libps2runtime.a built earlier from this source tree (scripts/runtime.sh); a game links it instead of compiling the runtime again")
 
+set(PS2_SDL_SOURCE "" CACHE PATH "SDL2 source tree used for an Android host compile check")
+if(ANDROID AND PS2_SDL_SOURCE)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC_PIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${PS2_SDL_SOURCE}" "${CMAKE_BINARY_DIR}/SDL2" EXCLUDE_FROM_ALL)
+endif()
+
+
 # ps2run.exe with no DLL next to it (SDL2 and winpthread linked in): the single-file pack (scripts/extract_disc.py bundle). The normal Windows build
 # keeps SDL2.dll beside the program.
 option(PS2_WIN_STATIC "Link ps2run.exe fully static, for the single-file pack" OFF)
@@ -652,4 +662,11 @@ if(PS2_GENERATED)
         target_include_directories(ps2padtest PRIVATE runtime/src)
         target_link_libraries(ps2padtest PRIVATE ps2runtime SDL2::SDL2)
     endif()
+endif()
+
+if(ANDROID AND TARGET SDL2::SDL2)
+    # Compile the Android SDL window bridge even before game-specific C++ is supplied.
+    add_library(ps2android_window_compile OBJECT host/window.cpp)
+    target_link_libraries(ps2android_window_compile PRIVATE ps2runtime SDL2::SDL2)
+    target_compile_definitions(ps2android_window_compile PRIVATE PS2_WINDOW)
 endif()

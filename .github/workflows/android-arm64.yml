@@ -59,6 +59,19 @@ jobs:
           test -f third_party/wgpu-native-android/include/webgpu/webgpu.h
           test -f third_party/wgpu-native-android/include/webgpu/wgpu.h
 
+      - name: Fetch SDL2 Android source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          url="https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz"
+          expected_sha256="5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165"
+          curl --fail --location --retry 3 --retry-delay 2 "$url" -o /tmp/SDL2-2.32.10.tar.gz
+          echo "$expected_sha256  /tmp/SDL2-2.32.10.tar.gz" | sha256sum --check -
+          mkdir -p third_party/SDL
+          tar -xzf /tmp/SDL2-2.32.10.tar.gz --strip-components=1 -C third_party/SDL
+          test -f third_party/SDL/CMakeLists.txt
+          test -f third_party/SDL/android-project/app/src/main/java/org/libsdl/app/SDLActivity.java
+
       - name: Configure ARM64 runtime
         run: |
           "$ANDROID_HOME/cmake/3.22.1/bin/cmake" -S . -B build-android-arm64 \
@@ -67,11 +80,12 @@ jobs:
             -DANDROID_PLATFORM=android-28 \
             -DANDROID_STL=c++_shared \
             -DPS2_WGPU_DIR="$PWD/third_party/wgpu-native-android" \
+            -DPS2_SDL_SOURCE="$PWD/third_party/SDL" \
             -DCMAKE_BUILD_TYPE=Release
 
       - name: Build runtime library
         run: |
-          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --build build-android-arm64 --target ps2mipmaptest --parallel 2
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --build build-android-arm64 --target ps2mipmaptest ps2android_window_compile --parallel 2
 
       - name: Report output
         run: |
