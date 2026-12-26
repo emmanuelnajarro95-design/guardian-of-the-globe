@@ -3,9 +3,10 @@
 #include "ps2/crash.hpp"
 #include "ps2/os.hpp"
 
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
 
-// The browser build has its own compiler for vector programs (vu_jit_web.cpp): nothing to do here.
+// Browser and Android builds do not compile new VU programs at runtime.
+// Android relies on the game-specific AOT profile generated before packaging.
 namespace ps2::vu::live {
 std::atomic<bool> g_ready{false};
 void start(const std::string &) {}
