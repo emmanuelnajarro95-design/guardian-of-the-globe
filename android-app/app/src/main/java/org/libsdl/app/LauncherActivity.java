@@ -20,11 +20,13 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.Locale;
+import java.nio.charset.StandardCharsets;
 import java.net.URL;
 
 public final class LauncherActivity extends Activity {
     private static final int PICK_ISO = 4101;
     private static final String ISO_KEY = "iso_path";
+    private static final String DISC_VERSION_KEY = "disc_version";
 
     private TextView status;
     private Button play;
@@ -112,7 +114,9 @@ public final class LauncherActivity extends Activity {
                 ? "Perfil nativo PS2 instalado. ISO lista para iniciar."
                 : "Perfil nativo PS2 instalado. Selecciona tu archivo .ISO.");
         } else {
-            status.setText("Runtime PS2 enlazado. Esta APK de integración aún no incluye el código recompilado de Ben 10; por eso no puede iniciar el juego.");
+            String version = getPreferences(MODE_PRIVATE).getString(DISC_VERSION_KEY, "");
+            status.setText("Runtime PS2 enlazado. Esta APK aún no incluye el código recompilado de Ben 10; por eso no puede iniciar el juego."
+                + (version.isEmpty() ? "" : "\\nDisco: " + version));
         }
         play.setEnabled(BuildConfig.HAS_PS2_GAME_PROFILE && hasIso);
     }
@@ -164,7 +168,11 @@ public final class LauncherActivity extends Activity {
                 if (!temp.renameTo(target)) {
                     throw new IllegalStateException("No se pudo finalizar la copia de la ISO.");
                 }
-                getPreferences(MODE_PRIVATE).edit().putString(ISO_KEY, target.getAbsolutePath()).apply();
+                String version = detectDiscVersion(target);
+                getPreferences(MODE_PRIVATE).edit()
+                    .putString(ISO_KEY, target.getAbsolutePath())
+                    .putString(DISC_VERSION_KEY, version)
+                    .apply();
             } catch (Exception ex) {
                 error = ex.getMessage() == null ? ex.toString() : ex.getMessage();
                 temp.delete();
@@ -179,6 +187,29 @@ public final class LauncherActivity extends Activity {
                 refreshState();
             });
         }, "PS2-ISO-import").start();
+    }
+
+
+    // Reads the ISO as a stream and identifies the two PS2 disc revisions supported
+    // by the desktop recompilation pipeline. This is identification only, not AOT generation.
+    private String detectDiscVersion(File iso) throws Exception {
+        byte[] buffer = new byte[1024 * 1024];
+        byte[] carry = new byte[32];
+        int carryLength = 0;
+        try (InputStream input = new BufferedInputStream(new java.io.FileInputStream(iso), buffer.length)) {
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                byte[] scan = new byte[carryLength + count];
+                System.arraycopy(carry, 0, scan, 0, carryLength);
+                System.arraycopy(buffer, 0, scan, carryLength, count);
+                String text = new String(scan, StandardCharsets.ISO_8859_1).toUpperCase(Locale.ROOT);
+                if (text.contains("SLUS_216.61")) return "USA / NTSC (SLUS_216.61)";
+                if (text.contains("SLES_549.51")) return "Europa / PAL (SLES_549.51)";
+                carryLength = Math.min(carry.length, scan.length);
+                System.arraycopy(scan, scan.length - carryLength, carry, 0, carryLength);
+            }
+        }
+        return "no reconocida (se esperaba SLUS_216.61 o SLES_549.51)";
     }
 
     private String queryName(Uri uri) {
