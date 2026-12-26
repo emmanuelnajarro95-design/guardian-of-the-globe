@@ -65,3 +65,15 @@ This audit began as a source-level review. The Android ARM64 runtime-only CI bui
 ## Android APK shell milestone (not playable yet)
 
 The next Actions job builds an installable ARM64 SDL Android shell APK. This shell is a device smoke-test screen only: it does not include Ben 10 game data, generated game-specific recompilation code, the runtime launcher, or functional gameplay. It must not be described as a playable game APK. The existing runtime/Vulkan/SDL host compile checks remain separate from the Gradle APK target.
+
+
+## Android PS2 runner integration (current milestone)
+
+- The Android Gradle/CMake project now delegates to the repository's top-level PS2 build instead of compiling an unrelated SDL-only test screen.
+- When `PS2_GENERATED` points to a populated `generated/<game>` folder, the top-level CMake builds the actual `host/main.cpp` + SDL window host as Android `libmain.so`, linking the game's generated EE/VU code and the PS2 runtime for `arm64-v8a`.
+- SDL2 is statically linked into `libmain.so`; the Android SDL activity loads that shared object and passes the selected ISO, game-data directory, and memory-card path to the existing PS2 runner.
+- A no-profile integration APK links the Android PS2 runtime and compiles the Android host bridge, but intentionally reports that no game profile is installed. It is not a playable release.
+- `scripts/build_android.sh <name> <owned-game.iso>` runs the existing code-discovery/AOT pipeline and then cross-compiles the resulting game-specific sources into the Android APK. The ISO and generated game sources stay out of the public repository.
+- Android launches with EE/VU live compilation disabled: missing EE code is reported as a coverage gap rather than invoking a desktop Clang executable inside the Android app. Discovery must capture the code needed by the title before the APK can boot reliably.
+
+**Not yet verified:** populated Ben 10 generated profile, successful game-specific APK link, install on a real Android device, or gameplay. CI integration builds without game-specific sources prove only the runtime/host link.
