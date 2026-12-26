@@ -1,0 +1,47 @@
+name: Android ARM64 runtime compile test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-port
+    paths:
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - "host/**"
+      - "runtime/**"
+      - "recomp/**"
+      - ".github/workflows/android-arm64.yml"
+
+jobs:
+  android-arm64-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned NDK and CMake
+        run: |
+          sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Configure ARM64 runtime (software renderer baseline)
+        run: |
+          cmake -S . -B build-android-arm64 \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-26 \
+            -DANDROID_STL=c++_shared \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build runtime library
+        run: cmake --build build-android-arm64 --target ps2runtime --parallel 2
+
+      - name: Report output
+        run: |
+          echo "Android ARM64 runtime library build completed."
+          find build-android-arm64 -name "libps2runtime.a" -type f -print
