@@ -88,15 +88,15 @@ void drawScreen(SDL_Renderer *r, int width, int height) {
     SDL_Rect core{cx - radius / 3, cy - radius / 3, radius * 2 / 3, radius * 2 / 3};
     SDL_RenderFillRect(r, &core);
 
-    const std::string line1 = "ANDROID ARM64 BUILD";
+    const std::string line1 = "PS2 RUNTIME LINKED";
     drawText(r, line1, std::max(12, (width - static_cast<int>(line1.size()) * 4 * scale) / 2),
              cy + radius + scale * 3, scale, 20, 230, 95);
 
-    const std::string line2 = "VULKAN AND SDL CHECKS PASSED";
+    const std::string line2 = "ANDROID NDK + SDL HOST CHECKED";
     drawText(r, line2, std::max(12, (width - static_cast<int>(line2.size()) * 4 * scale) / 2),
              cy + radius + scale * 11, std::max(2, scale - 1), 210, 220, 214);
 
-    const std::string line3 = "TEST APP ONLY - GAMEPLAY NOT READY";
+    const std::string line3 = "NO GAME PROFILE - GAMEPLAY NOT INCLUDED";
     drawText(r, line3, std::max(12, (width - static_cast<int>(line3.size()) * 4 * std::max(2, scale - 1)) / 2),
              height - scale * 11, std::max(2, scale - 1), 240, 190, 90);
 
