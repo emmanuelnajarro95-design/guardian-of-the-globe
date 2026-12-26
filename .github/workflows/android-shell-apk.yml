@@ -7,6 +7,10 @@ on:
       - android-port
     paths:
       - "android-app/**"
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - "host/**"
+      - "runtime/**"
       - ".github/workflows/android-shell-apk.yml"
 
 jobs:
