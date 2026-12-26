@@ -5139,6 +5139,11 @@ bool attach_surface(const SurfaceTarget &target) {
     hwnd.hinstance = target.display;
     hwnd.hwnd = target.surface;
     sd.nextInChain = &hwnd.chain;
+#elif defined(__ANDROID__)
+    if (target.kind != SurfaceTarget::Android || !target.surface) return false;
+    WGPUSurfaceSourceAndroidNativeWindow android = WGPU_SURFACE_SOURCE_ANDROID_NATIVE_WINDOW_INIT;
+    android.window = target.surface;
+    sd.nextInChain = &android.chain;
 #elif defined(__APPLE__)
     if (target.kind != SurfaceTarget::Metal || !target.surface) return false;
     WGPUSurfaceSourceMetalLayer metal = WGPU_SURFACE_SOURCE_METAL_LAYER_INIT;

@@ -1,4 +1,4 @@
-name: Android ARM64 runtime compile test
+name: Android ARM64 Vulkan runtime compile test
 
 on:
   workflow_dispatch:
@@ -45,6 +45,20 @@ jobs:
           "$ANDROID_HOME/platform-tools/adb" version
           printf '#include <atomic>\nint main() { unsigned value = 0; return std::atomic_ref<unsigned>(value).load(std::memory_order_relaxed); }\n' | "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --target=aarch64-linux-android28 -std=c++20 -x c++ -fsyntax-only -
 
+      - name: Fetch Android ARM64 wgpu-native
+        shell: bash
+        run: |
+          set -euxo pipefail
+          asset_url="https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-android-aarch64-release.zip"
+          expected_sha256="721741f1b05a20c1738166bedf7a5efb2ba4b382da689526d3fc33de22bdd573"
+          mkdir -p third_party/wgpu-native-android
+          curl --fail --location --retry 3 --retry-delay 2 "$asset_url" -o /tmp/wgpu-android-aarch64-release.zip
+          echo "$expected_sha256  /tmp/wgpu-android-aarch64-release.zip" | sha256sum --check -
+          unzip -q /tmp/wgpu-android-aarch64-release.zip -d third_party/wgpu-native-android
+          test -f third_party/wgpu-native-android/lib/libwgpu_native.a
+          test -f third_party/wgpu-native-android/include/webgpu/webgpu.h
+          test -f third_party/wgpu-native-android/include/webgpu/wgpu.h
+
       - name: Configure ARM64 runtime
         run: |
           "$ANDROID_HOME/cmake/3.22.1/bin/cmake" -S . -B build-android-arm64 \
@@ -52,11 +66,12 @@ jobs:
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM=android-28 \
             -DANDROID_STL=c++_shared \
+            -DPS2_WGPU_DIR="$PWD/third_party/wgpu-native-android" \
             -DCMAKE_BUILD_TYPE=Release
 
       - name: Build runtime library
         run: |
-          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --build build-android-arm64 --target ps2runtime --parallel 2
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --build build-android-arm64 --target ps2mipmaptest --parallel 2
 
       - name: Report output
         run: |
