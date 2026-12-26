@@ -7,6 +7,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.widget.Button;
+import android.widget.ImageView;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,6 +20,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.Locale;
+import java.net.URL;
 
 public final class LauncherActivity extends Activity {
     private static final int PICK_ISO = 4101;
@@ -33,6 +37,14 @@ public final class LauncherActivity extends Activity {
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(36, 48, 36, 36);
         layout.setBackgroundColor(0xFF07130C);
+
+        ImageView cover = new ImageView(this);
+        cover.setAdjustViewBounds(true);
+        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        cover.setBackgroundColor(0xFF102419);
+        layout.addView(cover, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(230)));
+        loadCover(cover);
 
         TextView title = new TextView(this);
         title.setText("BEN 10: PROTECTOR OF EARTH");
@@ -66,6 +78,30 @@ public final class LauncherActivity extends Activity {
 
         setContentView(layout);
         refreshState();
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    // Loads the PS2 box-art image from the web and keeps the app usable if offline.
+    private void loadCover(ImageView target) {
+        Thread thread = new Thread(() -> {
+            try {
+                URL url = new URL("https://down-br.img.susercontent.com/file/br-11134207-81z1k-mebutlvznaip8b");
+                Bitmap bitmap;
+                try (InputStream input = url.openStream()) {
+                    bitmap = BitmapFactory.decodeStream(input);
+                }
+                if (bitmap != null) {
+                    runOnUiThread(() -> target.setImageBitmap(bitmap));
+                }
+            } catch (Exception ignored) {
+                // The dark placeholder remains visible when the image host is unavailable.
+            }
+        }, "Ben10-cover-loader");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private void refreshState() {
