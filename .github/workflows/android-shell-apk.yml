@@ -11,6 +11,8 @@ on:
       - "cmake/**"
       - "host/**"
       - "runtime/**"
+      - "recomp/**"
+      - "scripts/**"
       - ".github/workflows/android-shell-apk.yml"
 
 jobs:
