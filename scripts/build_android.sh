@@ -42,9 +42,11 @@ fi
 # The project script explores the user's disc and generates the EE/VU AOT source profile.
 "$ROOT/scripts/port.sh" "$name" "$source_path" --native-only
 generated="$ROOT/generated/$name"
-if [ ! -f "$generated/table.cpp" ] || [ ! -f "$generated/units.hpp" ] ||
-   ! find "$generated" -maxdepth 1 -type f -regextype posix-extended -regex '.*/(m_.*_)?unit_[0-9A-F]{4}\.cpp' -print -quit | grep -q .; then
-  echo "Incomplete PS2 AOT profile in $generated: expected table.cpp, units.hpp and at least one generated EE unit." >&2
+if [ ! -f "$generated/table.cpp" ] || ! grep -q 'register_generated_code' "$generated/table.cpp" ||
+   [ ! -f "$generated/units.hpp" ] ||
+   ! find "$generated" -maxdepth 1 -type f -regextype posix-extended -regex '.*/(m_.*_)?unit_[0-9A-F]{4}\.cpp' -print -quit | grep -q . ||
+   ! grep -R -q --include='*.cpp' 'register_generated_vu' "$generated"; then
+  echo "Incomplete PS2 AOT profile in $generated: expected EE table/units and a VU registration implementation." >&2
   exit 1
 fi
 
