@@ -13,9 +13,10 @@ def profileBuildRequested = project.findProperty("ps2AotProfileValidated")?.toSt
 // A real eerecomp output has its dispatch table, generated-unit header and at least one translated EE unit.
 // A random .cpp (or the CI-only linker stub) must never unlock the Play button.
 def hasGameProfile = profileBuildRequested &&
-    generatedFiles.any { it.name == "table.cpp" } &&
+    generatedFiles.any { it.name == "table.cpp" && it.text.contains("register_generated_code") } &&
     generatedFiles.any { it.name == "units.hpp" } &&
-    generatedFiles.any { it.name ==~ /(?:m_.*_)?unit_[0-9A-F]{4}\.cpp/ }
+    generatedFiles.any { it.name ==~ /(?:m_.*_)?unit_[0-9A-F]{4}\.cpp/ } &&
+    generatedFiles.any { (it.name == "vu1_table.cpp" || it.name == "vu_empty.cpp") && it.text.contains("register_generated_vu") }
 def generatedArg = hasGameProfile ? generatedDir.absolutePath : ""
 
 android {
