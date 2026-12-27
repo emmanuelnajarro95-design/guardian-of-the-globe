@@ -97,7 +97,7 @@ jobs:
           unzip -l "$apk" | grep "lib/arm64-v8a/libmain.so"
           sha256sum build-apk/*.apk
 
-      - name: Verify Android AOT game-profile link
+      - name: Verify Android AOT linker path with CI-only stub (not a game profile)
         shell: bash
         run: |
           set -euxo pipefail
@@ -114,7 +114,7 @@ jobs:
           unzip -l "$apk" | grep "lib/arm64-v8a/libmain.so"
           build_config=$(find android-app/app/build/generated/source/buildConfig -name BuildConfig.java -print -quit)
           test -n "$build_config"
-          grep -q 'HAS_PS2_GAME_PROFILE = true' "$build_config"
+          grep -q 'HAS_PS2_GAME_PROFILE = false' "$build_config"
           cp "$apk" build-apk/Ben10-Android-AOT-link-test-synthetic-profile.apk
 
       - name: Upload Android debug APK
