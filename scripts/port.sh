@@ -270,7 +270,13 @@ if compgen -G "$game/vu1/*.bin" > /dev/null || compgen -G "$game/vu0/*.bin" > /d
 else
   # vurecomp replaces the old files itself; with nothing recorded it never runs, so programs of an earlier run would stay in the build.
   rm -f "$generated"/vu1_*.cpp
-  echo "none recorded, the native runner interprets them and the page compiles them on the fly"
+  # Android disables runtime JIT compilation. Keep the generated registration ABI complete even when
+  # exploration found no VU blobs; the runtime can still use its interpreter for unregistered programs.
+  cat > "$generated/vu_empty.cpp" <<'EOF'
+  // No VU microprograms were captured during exploration; retain the registration entry point.
+  void register_generated_vu() {}
+  EOF
+  echo "none recorded; generated an empty VU registration unit (runtime interpreter remains available)"
 fi
 
 echo "== [6/6] builds"
