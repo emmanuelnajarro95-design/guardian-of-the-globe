@@ -180,8 +180,8 @@ Config defaults() {
     set(RightUp, {SDL_SCANCODE_I}), set(RightDown, {SDL_SCANCODE_K}), set(RightLeft, {SDL_SCANCODE_J}), set(RightRight, {SDL_SCANCODE_L});
     set(Cross, {SDL_SCANCODE_SPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER});
     set(Circle, {SDL_SCANCODE_E, kMouseMiddle});
-    set(Square, {kMouseLeft});
-    set(Triangle, {kMouseRight});
+    set(Square, {kMouseLeft, SDL_SCANCODE_G});
+    set(Triangle, {kMouseRight, SDL_SCANCODE_H});
     set(L1, {SDL_SCANCODE_LSHIFT, kMouseX2});
     set(R1, {SDL_SCANCODE_F});
     set(L2, {SDL_SCANCODE_Q});
