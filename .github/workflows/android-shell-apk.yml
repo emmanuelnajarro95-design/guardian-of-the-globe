@@ -103,7 +103,11 @@ jobs:
           set -euxo pipefail
           profile="$PWD/build/ci-synthetic-profile"
           mkdir -p "$profile"
-          printf '// CI fixture only: verifies that the Android AOT game target is linked.\n' > "$profile/ci_profile_fixture.cpp"
+          cat > "$profile/ci_profile_fixture.cpp" <<'EOF'
+          // CI-only stand-ins: exercise the Android AOT target/link path without game data.
+          void register_generated_code() {}
+          void register_generated_vu() {}
+          EOF
           gradle --no-daemon --project-dir android-app -Pps2GeneratedDir="$profile" assembleDebug
           apk="android-app/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$apk"
