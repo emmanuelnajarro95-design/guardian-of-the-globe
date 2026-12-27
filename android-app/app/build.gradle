@@ -8,9 +8,14 @@ def sdlSource = rootProject.file("../third_party/SDL")
 def ps2RepoRoot = rootProject.projectDir.parentFile
 def generatedProperty = project.findProperty("ps2GeneratedDir")?.toString() ?: ""
 def generatedDir = generatedProperty ? project.file(generatedProperty) : null
-def hasGameProfile = generatedDir != null &&
-    generatedDir.isDirectory() &&
-    (generatedDir.listFiles() ?: []).any { it.isFile() && it.name.endsWith(".cpp") }
+def generatedFiles = generatedDir != null && generatedDir.isDirectory() ? (generatedDir.listFiles() ?: []).findAll { it.isFile() } : []
+def profileBuildRequested = project.findProperty("ps2AotProfileValidated")?.toString() == "true"
+// A real eerecomp output has its dispatch table, generated-unit header and at least one translated EE unit.
+// A random .cpp (or the CI-only linker stub) must never unlock the Play button.
+def hasGameProfile = profileBuildRequested &&
+    generatedFiles.any { it.name == "table.cpp" } &&
+    generatedFiles.any { it.name == "units.hpp" } &&
+    generatedFiles.any { it.name ==~ /(?:m_.*_)?unit_[0-9A-F]{4}\.cpp/ }
 def generatedArg = hasGameProfile ? generatedDir.absolutePath : ""
 
 android {
