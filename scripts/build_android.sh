@@ -42,13 +42,14 @@ fi
 # The project script explores the user's disc and generates the EE/VU AOT source profile.
 "$ROOT/scripts/port.sh" "$name" "$source_path" --native-only
 generated="$ROOT/generated/$name"
-if [ ! -d "$generated" ] || ! find "$generated" -maxdepth 1 -type f -name '*.cpp' -print -quit | grep -q .; then
-  echo "No generated game C++ found in $generated; the AOT discovery/build did not complete." >&2
+if [ ! -f "$generated/table.cpp" ] || [ ! -f "$generated/units.hpp" ] ||
+   ! find "$generated" -maxdepth 1 -type f -regextype posix-extended -regex '.*/(m_.*_)?unit_[0-9A-F]{4}\.cpp' -print -quit | grep -q .; then
+  echo "Incomplete PS2 AOT profile in $generated: expected table.cpp, units.hpp and at least one generated EE unit." >&2
   exit 1
 fi
 
 gradle --no-daemon --project-dir "$ROOT/android-app" \
-  -Pps2GeneratedDir="$generated" assembleDebug
+  -Pps2GeneratedDir="$generated" -Pps2AotProfileValidated=true assembleDebug
 
 apk="$ROOT/android-app/app/build/outputs/apk/debug/app-debug.apk"
 [ -s "$apk" ] || { echo "Android APK was not produced." >&2; exit 1; }
