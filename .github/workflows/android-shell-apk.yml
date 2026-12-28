@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - android-port
+      - android-port-fix-europe-disc-detection
     paths:
       - "android-app/**"
       - "CMakeLists.txt"
