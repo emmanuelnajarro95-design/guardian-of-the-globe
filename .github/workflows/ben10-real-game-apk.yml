@@ -60,7 +60,6 @@ jobs:
 
       - name: Build and validate real PS2 AOT profile and Android APK
         env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
           PS2_JOBS: "2"
         run: |
           set -euo pipefail
