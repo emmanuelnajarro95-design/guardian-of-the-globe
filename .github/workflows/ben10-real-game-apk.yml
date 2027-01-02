@@ -1,0 +1,85 @@
+name: Build real Ben 10 PS2 game APK (private ISO)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ben10-real-apk-build
+  cancel-in-progress: false
+
+jobs:
+  build-real-game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build python3 python3-pip curl git unzip zip zipinfo zlib1g-dev
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          packages: ''
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
+
+      - name: Set up Java and Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Download privately supplied PS2 disc image
+        env:
+          BEN10_ISO_URL: ${{ secrets.BEN10_ISO_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BEN10_ISO_URL:-}" ]; then
+            echo "::error::Configure the repository Actions secret BEN10_ISO_URL with a temporary private download URL for your own ISO."
+            exit 1
+          fi
+          mkdir -p private-input
+          curl --fail --location --retry 3 --retry-delay 5 --silent --show-error "$BEN10_ISO_URL" -o private-input/Ben10-Protector-of-the-Earth.iso
+          test "$(stat -c%s private-input/Ben10-Protector-of-the-Earth.iso)" -gt 2000000000
+          echo "Private ISO downloaded; size validated. The URL is not printed."
+
+      - name: Build and validate real PS2 AOT profile and Android APK
+        env:
+          PS2_JOBS: "2"
+        run: |
+          set -euo pipefail
+          bash scripts/build_android.sh ben10-aot "$GITHUB_WORKSPACE/private-input/Ben10-Protector-of-the-Earth.iso"
+          apk="build/android-ben10-aot/Ben10-Protector-of-the-Earth-Android-arm64-debug.apk"
+          test -s "$apk"
+          mkdir -p verified-output
+          cp "$apk" verified-output/Ben10-Protector-of-the-Earth-PS2-Android-arm64.apk
+          sha256sum verified-output/*.apk
+          echo "REAL_AOT_PROFILE_BUILD=PASS" > verified-output/BUILD-VALIDATION.txt
+          echo "The APK was produced only after scripts/build_android.sh verified EE units and VU registration."
+
+      - name: Upload verified APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ben10-Protector-of-the-Earth-PS2-Android-ARM64
+          path: verified-output/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove private disc image
+        if: always()
+        run: rm -rf private-input

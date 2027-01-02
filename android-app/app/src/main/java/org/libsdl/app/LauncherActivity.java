@@ -205,6 +205,7 @@ public final class LauncherActivity extends Activity {
                 String text = new String(scan, StandardCharsets.ISO_8859_1).toUpperCase(Locale.ROOT);
                 if (text.contains("SLUS_216.61")) return "USA / NTSC (SLUS_216.61)";
                 if (text.contains("SLES_549.51")) return "Europa / PAL (SLES_549.51)";
+                if (text.contains("SLES_549.52")) return "Europa / PAL (SLES_549.52)";
                 carryLength = Math.min(carry.length, scan.length);
                 System.arraycopy(scan, scan.length - carryLength, carry, 0, carryLength);
             }
